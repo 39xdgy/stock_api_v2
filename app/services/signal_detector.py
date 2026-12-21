@@ -1,11 +1,12 @@
 """
 Signal Detector Service
 
-Detects buy and sell signals based on MACD and KDJ indicators.
+Detects buy and sell signals based on MACD, KDJ, and RSI indicators.
 
-Key difference from V1:
+Key features:
 - MACD sell signal uses peak detection instead of death cross
-- Sell when MACDH was rising and now starts declining (local maximum)
+- RSI for overbought/oversold confirmation
+- Confirmation mode: require multiple indicators to agree (e.g., "macd+kdj")
 """
 
 import pandas as pd
@@ -27,26 +28,34 @@ class IndicatorType(Enum):
     """Supported indicator types."""
     MACD = "macd"
     KDJ = "kdj"
+    RSI = "rsi"
 
 
 class SignalDetector:
     """
     Detects trading signals based on technical indicators.
-    
-    MACD Buy: Histogram crosses above zero (golden cross)
-    MACD Sell: Histogram peaks and starts declining (peak detection)
-    
-    KDJ Buy: K and D both below threshold (oversold)
-    KDJ Sell: K and D both above threshold (overbought)
+
+    Single indicators:
+    - MACD Buy: Histogram crosses above zero (golden cross)
+    - MACD Sell: Histogram peaks and starts declining (peak detection)
+    - KDJ Buy: K and D both below threshold (oversold)
+    - KDJ Sell: K and D both above threshold (overbought)
+    - RSI Buy: RSI below threshold (oversold)
+    - RSI Sell: RSI above threshold (overbought)
+
+    Confirmation mode (use "+" to combine, e.g., "macd+kdj"):
+    - Both indicators must signal for the trade to execute
     """
-    
+
     def __init__(self):
         self.technical_analysis = TechnicalAnalysis()
-        
+
         # Default thresholds
         self.kdj_buy_threshold = 20
         self.kdj_sell_threshold = 80
-    
+        self.rsi_buy_threshold = 30
+        self.rsi_sell_threshold = 70
+
     def generate_signals(
         self,
         df: pd.DataFrame,
@@ -57,46 +66,50 @@ class SignalDetector:
     ) -> Tuple[List[int], List[int]]:
         """
         Generate buy and sell signals for the entire DataFrame.
-        
+
         Args:
             df: DataFrame with OHLCV data
-            buy_indicator: Indicator for buy signals ('macd' or 'kdj')
-            sell_indicator: Indicator for sell signals ('macd' or 'kdj')
-            buy_threshold: Custom threshold for KDJ buy (default: 20)
-            sell_threshold: Custom threshold for KDJ sell (default: 80)
-        
+            buy_indicator: Indicator for buy signals ('macd', 'kdj', 'rsi', or combined like 'macd+kdj')
+            sell_indicator: Indicator for sell signals ('macd', 'kdj', 'rsi', or combined like 'macd+kdj')
+            buy_threshold: Custom threshold for KDJ/RSI buy
+            sell_threshold: Custom threshold for KDJ/RSI sell
+
         Returns:
             Tuple of (buy_signals, sell_signals) as lists of 0/1
         """
-        # Calculate indicators
+        # Calculate all indicators
         macd_histogram = self.technical_analysis.get_macd_histogram_series(df)
         kdj_result = self.technical_analysis.get_kdj_series(df)
-        
+        rsi_series = self.technical_analysis.get_rsi_series(df)
+
         if kdj_result is None:
             kdj_k = pd.Series([np.nan] * len(df), index=df.index)
             kdj_d = pd.Series([np.nan] * len(df), index=df.index)
         else:
             kdj_k, kdj_d, _ = kdj_result
-        
+
         if macd_histogram is None:
             macd_histogram = pd.Series([np.nan] * len(df), index=df.index)
-        
+
+        if rsi_series is None:
+            rsi_series = pd.Series([np.nan] * len(df), index=df.index)
+
         buy_signals = []
         sell_signals = []
-        
+
         for i in range(len(df)):
             buy_signal = self._check_buy_signal(
-                i, buy_indicator, macd_histogram, kdj_k, kdj_d, buy_threshold
+                i, buy_indicator, macd_histogram, kdj_k, kdj_d, rsi_series, buy_threshold
             )
             sell_signal = self._check_sell_signal(
-                i, sell_indicator, macd_histogram, kdj_k, kdj_d, sell_threshold
+                i, sell_indicator, macd_histogram, kdj_k, kdj_d, rsi_series, sell_threshold
             )
-            
+
             buy_signals.append(1 if buy_signal else 0)
             sell_signals.append(1 if sell_signal else 0)
-        
+
         return buy_signals, sell_signals
-    
+
     def _check_buy_signal(
         self,
         index: int,
@@ -104,40 +117,64 @@ class SignalDetector:
         macd_histogram: pd.Series,
         kdj_k: pd.Series,
         kdj_d: pd.Series,
+        rsi_series: pd.Series,
         threshold: Optional[float]
     ) -> bool:
         """
         Check if there's a buy signal at the given index.
-        
-        MACD Buy: Histogram crosses above zero (yesterday < 0, today > 0)
-        KDJ Buy: K and D both below threshold
+
+        Supports single indicators and confirmation mode (e.g., "macd+kdj").
         """
-        if indicator.lower() == 'macd':
-            # Need at least 2 data points for crossover detection
+        indicator_lower = indicator.lower()
+
+        # Check for confirmation mode (multiple indicators)
+        if '+' in indicator_lower:
+            indicators = [ind.strip() for ind in indicator_lower.split('+')]
+            # All indicators must signal buy
+            return all(
+                self._check_single_buy_signal(index, ind, macd_histogram, kdj_k, kdj_d, rsi_series, threshold)
+                for ind in indicators
+            )
+
+        return self._check_single_buy_signal(index, indicator_lower, macd_histogram, kdj_k, kdj_d, rsi_series, threshold)
+
+    def _check_single_buy_signal(
+        self,
+        index: int,
+        indicator: str,
+        macd_histogram: pd.Series,
+        kdj_k: pd.Series,
+        kdj_d: pd.Series,
+        rsi_series: pd.Series,
+        threshold: Optional[float]
+    ) -> bool:
+        """Check a single indicator for buy signal."""
+        if indicator == 'macd':
             if index < 1:
                 return False
-            
             yesterday = macd_histogram.iloc[index - 1]
             today = macd_histogram.iloc[index]
-            
             if pd.isna(yesterday) or pd.isna(today):
                 return False
-            
-            # Golden cross: histogram crosses above zero
             return yesterday < 0 and today > 0
-        
-        elif indicator.lower() == 'kdj':
+
+        elif indicator == 'kdj':
             k_val = kdj_k.iloc[index]
             d_val = kdj_d.iloc[index]
-            
             if pd.isna(k_val) or pd.isna(d_val):
                 return False
-            
             thresh = threshold if threshold is not None else self.kdj_buy_threshold
             return k_val < thresh and d_val < thresh
-        
+
+        elif indicator == 'rsi':
+            rsi_val = rsi_series.iloc[index]
+            if pd.isna(rsi_val):
+                return False
+            thresh = threshold if threshold is not None else self.rsi_buy_threshold
+            return rsi_val < thresh
+
         return False
-    
+
     def _check_sell_signal(
         self,
         index: int,
@@ -145,47 +182,66 @@ class SignalDetector:
         macd_histogram: pd.Series,
         kdj_k: pd.Series,
         kdj_d: pd.Series,
+        rsi_series: pd.Series,
         threshold: Optional[float]
     ) -> bool:
         """
         Check if there's a sell signal at the given index.
-        
-        MACD Sell (Peak Detection):
-            - Day before yesterday < yesterday (was rising)
-            - Yesterday > today (now declining)
-            - Yesterday > 0 (in positive territory)
-        
-        KDJ Sell: K and D both above threshold
+
+        Supports single indicators and confirmation mode (e.g., "macd+kdj").
         """
-        if indicator.lower() == 'macd':
-            # Need at least 3 data points for peak detection
+        indicator_lower = indicator.lower()
+
+        # Check for confirmation mode (multiple indicators)
+        if '+' in indicator_lower:
+            indicators = [ind.strip() for ind in indicator_lower.split('+')]
+            # All indicators must signal sell
+            return all(
+                self._check_single_sell_signal(index, ind, macd_histogram, kdj_k, kdj_d, rsi_series, threshold)
+                for ind in indicators
+            )
+
+        return self._check_single_sell_signal(index, indicator_lower, macd_histogram, kdj_k, kdj_d, rsi_series, threshold)
+
+    def _check_single_sell_signal(
+        self,
+        index: int,
+        indicator: str,
+        macd_histogram: pd.Series,
+        kdj_k: pd.Series,
+        kdj_d: pd.Series,
+        rsi_series: pd.Series,
+        threshold: Optional[float]
+    ) -> bool:
+        """Check a single indicator for sell signal."""
+        if indicator == 'macd':
             if index < 2:
                 return False
-            
             day_before_yesterday = macd_histogram.iloc[index - 2]
             yesterday = macd_histogram.iloc[index - 1]
             today = macd_histogram.iloc[index]
-            
             if pd.isna(day_before_yesterday) or pd.isna(yesterday) or pd.isna(today):
                 return False
-            
-            # Peak detection: was rising, now declining, in positive territory
             was_rising = day_before_yesterday < yesterday
             now_declining = yesterday > today
             in_positive_territory = yesterday > 0
-            
             return was_rising and now_declining and in_positive_territory
-        
-        elif indicator.lower() == 'kdj':
+
+        elif indicator == 'kdj':
             k_val = kdj_k.iloc[index]
             d_val = kdj_d.iloc[index]
-            
             if pd.isna(k_val) or pd.isna(d_val):
                 return False
-            
             thresh = threshold if threshold is not None else self.kdj_sell_threshold
             return k_val > thresh and d_val > thresh
-        
+
+        elif indicator == 'rsi':
+            rsi_val = rsi_series.iloc[index]
+            if pd.isna(rsi_val):
+                return False
+            thresh = threshold if threshold is not None else self.rsi_sell_threshold
+            return rsi_val > thresh
+
         return False
     
     def get_current_signal(

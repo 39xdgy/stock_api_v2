@@ -35,7 +35,9 @@ class TradingSimulator:
         buy_indicator: str,
         sell_indicator: str,
         buy_threshold: Optional[float] = None,
-        sell_threshold: Optional[float] = None
+        sell_threshold: Optional[float] = None,
+        stop_loss_pct: Optional[float] = None,
+        take_profit_pct: Optional[float] = None
     ) -> Dict[str, Any]:
         """
         Run a paper trading simulation on historical data.
@@ -46,6 +48,8 @@ class TradingSimulator:
             sell_indicator: Indicator for sell signals ('macd' or 'kdj')
             buy_threshold: Custom threshold for KDJ buy
             sell_threshold: Custom threshold for KDJ sell
+            stop_loss_pct: Stop loss percentage (e.g., 5.0 for 5%)
+            take_profit_pct: Take profit percentage (e.g., 10.0 for 10%)
         
         Returns:
             Dictionary containing trading results and statistics
@@ -59,7 +63,9 @@ class TradingSimulator:
         )
         
         # Execute trades
-        trades, final_balance = self._execute_trades(df, buy_signals, sell_signals)
+        trades, final_balance = self._execute_trades(
+            df, buy_signals, sell_signals, stop_loss_pct, take_profit_pct
+        )
         
         # Calculate statistics
         stats = self._calculate_statistics(trades, final_balance)
@@ -74,7 +80,11 @@ class TradingSimulator:
                 "success_rate": stats["success_rate"],
                 "avg_days_between_trades": stats["avg_trade_frequency"],
                 "buy_indicator": buy_indicator,
-                "sell_indicator": sell_indicator
+                "sell_indicator": sell_indicator,
+                "stop_loss_pct": stop_loss_pct,
+                "take_profit_pct": take_profit_pct,
+                "stop_loss_triggered": stats.get("stop_loss_count", 0),
+                "take_profit_triggered": stats.get("take_profit_count", 0)
             },
             "trades": trades,
             "statistics": stats
@@ -84,12 +94,16 @@ class TradingSimulator:
         self,
         df: pd.DataFrame,
         buy_signals: List[int],
-        sell_signals: List[int]
+        sell_signals: List[int],
+        stop_loss_pct: Optional[float] = None,
+        take_profit_pct: Optional[float] = None
     ) -> Tuple[List[Dict[str, Any]], float]:
         """
         Execute trades based on signals.
         
         Uses next day's open price for execution to simulate realistic trading.
+        Stop loss is checked against the day's low price.
+        Take profit is checked against the day's high price.
         """
         trades = []
         balance = self.initial_balance
@@ -103,6 +117,96 @@ class TradingSimulator:
         
         for i in range(len(df)):
             current_date = df.index[i]
+            
+            # Check for stop loss if position is open and stop_loss_pct is set
+            if position_open and stop_loss_pct is not None and not pending_sell:
+                stop_loss_price = buy_price * (1 - stop_loss_pct / 100)
+                day_low = df['Low'].iloc[i]
+                
+                if day_low <= stop_loss_price:
+                    # Stop loss triggered - execute at stop loss price
+                    execution_price = stop_loss_price
+                    sell_value = shares * execution_price
+                    commission = sell_value * self.commission_rate
+                    net_proceeds = sell_value - commission
+                    
+                    # Calculate profit/loss
+                    cost_basis = shares * buy_price + trades[-1]["commission"]
+                    profit_loss = net_proceeds - cost_basis
+                    profit_loss_pct_actual = (profit_loss / cost_basis) * 100 if cost_basis > 0 else 0
+                    
+                    # Calculate hold days
+                    hold_days = (current_date - buy_date).days if hasattr(current_date, '__sub__') else 0
+                    
+                    balance = net_proceeds
+                    
+                    trades.append({
+                        "type": "SELL",
+                        "signal_date": "Stop loss triggered",
+                        "execution_date": self._format_date(current_date),
+                        "signal_price": round(day_low, 2),
+                        "execution_price": round(execution_price, 2),
+                        "shares": round(shares, 4),
+                        "commission": round(commission, 2),
+                        "proceeds": round(sell_value, 2),
+                        "net_proceeds": round(net_proceeds, 2),
+                        "profit_loss": round(profit_loss, 2),
+                        "profit_loss_percentage": round(profit_loss_pct_actual, 2),
+                        "balance_after": round(balance, 2),
+                        "hold_days": hold_days,
+                        "stop_loss": True,
+                        "take_profit": False
+                    })
+                    
+                    shares = 0
+                    position_open = False
+                    pending_sell = False
+                    continue
+            
+            # Check for take profit if position is open and take_profit_pct is set
+            if position_open and take_profit_pct is not None and not pending_sell:
+                take_profit_price = buy_price * (1 + take_profit_pct / 100)
+                day_high = df['High'].iloc[i]
+                
+                if day_high >= take_profit_price:
+                    # Take profit triggered - execute at take profit price
+                    execution_price = take_profit_price
+                    sell_value = shares * execution_price
+                    commission = sell_value * self.commission_rate
+                    net_proceeds = sell_value - commission
+                    
+                    # Calculate profit/loss
+                    cost_basis = shares * buy_price + trades[-1]["commission"]
+                    profit_loss = net_proceeds - cost_basis
+                    profit_loss_pct_actual = (profit_loss / cost_basis) * 100 if cost_basis > 0 else 0
+                    
+                    # Calculate hold days
+                    hold_days = (current_date - buy_date).days if hasattr(current_date, '__sub__') else 0
+                    
+                    balance = net_proceeds
+                    
+                    trades.append({
+                        "type": "SELL",
+                        "signal_date": "Take profit triggered",
+                        "execution_date": self._format_date(current_date),
+                        "signal_price": round(day_high, 2),
+                        "execution_price": round(execution_price, 2),
+                        "shares": round(shares, 4),
+                        "commission": round(commission, 2),
+                        "proceeds": round(sell_value, 2),
+                        "net_proceeds": round(net_proceeds, 2),
+                        "profit_loss": round(profit_loss, 2),
+                        "profit_loss_percentage": round(profit_loss_pct_actual, 2),
+                        "balance_after": round(balance, 2),
+                        "hold_days": hold_days,
+                        "stop_loss": False,
+                        "take_profit": True
+                    })
+                    
+                    shares = 0
+                    position_open = False
+                    pending_sell = False
+                    continue
             
             # Check for buy signal on current day's close
             if buy_signals[i] == 1 and not position_open and not pending_buy:
@@ -147,7 +251,7 @@ class TradingSimulator:
                 # Calculate profit/loss
                 cost_basis = shares * buy_price + trades[-1]["commission"]
                 profit_loss = net_proceeds - cost_basis
-                profit_loss_pct = (profit_loss / cost_basis) * 100 if cost_basis > 0 else 0
+                profit_loss_pct_calc = (profit_loss / cost_basis) * 100 if cost_basis > 0 else 0
                 
                 # Calculate hold days
                 hold_days = (current_date - buy_date).days if hasattr(current_date, '__sub__') else 0
@@ -165,9 +269,11 @@ class TradingSimulator:
                     "proceeds": round(sell_value, 2),
                     "net_proceeds": round(net_proceeds, 2),
                     "profit_loss": round(profit_loss, 2),
-                    "profit_loss_percentage": round(profit_loss_pct, 2),
+                    "profit_loss_percentage": round(profit_loss_pct_calc, 2),
                     "balance_after": round(balance, 2),
-                    "hold_days": hold_days
+                    "hold_days": hold_days,
+                    "stop_loss": False,
+                    "take_profit": False
                 })
                 
                 shares = 0
@@ -184,7 +290,7 @@ class TradingSimulator:
             
             cost_basis = shares * buy_price + trades[-1]["commission"]
             profit_loss = net_proceeds - cost_basis
-            profit_loss_pct = (profit_loss / cost_basis) * 100 if cost_basis > 0 else 0
+            profit_loss_pct_calc = (profit_loss / cost_basis) * 100 if cost_basis > 0 else 0
             hold_days = (current_date - buy_date).days if hasattr(current_date, '__sub__') else 0
             
             balance = net_proceeds
@@ -200,9 +306,11 @@ class TradingSimulator:
                 "proceeds": round(sell_value, 2),
                 "net_proceeds": round(net_proceeds, 2),
                 "profit_loss": round(profit_loss, 2),
-                "profit_loss_percentage": round(profit_loss_pct, 2),
+                "profit_loss_percentage": round(profit_loss_pct_calc, 2),
                 "balance_after": round(balance, 2),
-                "hold_days": hold_days
+                "hold_days": hold_days,
+                "stop_loss": False,
+                "take_profit": False
             })
         
         return trades, balance
@@ -224,6 +332,10 @@ class TradingSimulator:
         # Separate profitable and losing trades
         profits = [t["profit_loss"] for t in sell_trades if t["profit_loss"] > 0]
         losses = [t["profit_loss"] for t in sell_trades if t["profit_loss"] < 0]
+        
+        # Count stop loss and take profit triggers
+        stop_loss_count = len([t for t in sell_trades if t.get("stop_loss", False)])
+        take_profit_count = len([t for t in sell_trades if t.get("take_profit", False)])
         
         # Success rate
         success_rate = (len(profits) / len(sell_trades)) * 100 if sell_trades else 0
@@ -250,7 +362,9 @@ class TradingSimulator:
             "avg_loss": round(sum(losses) / len(losses), 2) if losses else 0,
             "max_profit": round(max(profits), 2) if profits else 0,
             "max_loss": round(min(losses), 2) if losses else 0,
-            "avg_hold_days": round(avg_hold_days, 1)
+            "avg_hold_days": round(avg_hold_days, 1),
+            "stop_loss_count": stop_loss_count,
+            "take_profit_count": take_profit_count
         }
     
     def _empty_statistics(self) -> Dict[str, Any]:
@@ -264,7 +378,9 @@ class TradingSimulator:
             "avg_loss": 0,
             "max_profit": 0,
             "max_loss": 0,
-            "avg_hold_days": 0
+            "avg_hold_days": 0,
+            "stop_loss_count": 0,
+            "take_profit_count": 0
         }
     
     def _format_date(self, date) -> str:

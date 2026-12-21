@@ -29,6 +29,14 @@ async def scan_market(request: MarketScanRequest) -> Dict[str, Any]:
             Sell on peak detection (histogram peaks and starts declining)
     - KDJ: Buy when K & D are oversold (<20), Sell when overbought (>80)
     
+    **Stop Loss:**
+    Set `stop_loss_pct` to automatically exit positions when price drops below entry.
+    Example: `stop_loss_pct: 5.0` will exit if price drops 5% below buy price.
+    
+    **Take Profit:**
+    Set `take_profit_pct` to automatically lock in gains when price rises above entry.
+    Example: `take_profit_pct: 10.0` will exit if price rises 10% above buy price.
+    
     **Filtering (exclude):**
     Use exclude rules to filter out stocks that don't meet criteria.
     Example: `{"field": "return_percentage", "operator": "<", "value": 10}`
@@ -70,7 +78,9 @@ async def scan_market(request: MarketScanRequest) -> Dict[str, Any]:
             market_cap=request.market_cap,
             top_n=request.top_n,
             exclude_rules=exclude_rules,
-            sort_rules=sort_rules
+            sort_rules=sort_rules,
+            stop_loss_pct=request.stop_loss_pct,
+            take_profit_pct=request.take_profit_pct
         )
         
         if "error" in result:
@@ -87,6 +97,8 @@ async def scan_market(request: MarketScanRequest) -> Dict[str, Any]:
             "interval": request.interval,
             "buy_threshold": request.buy_threshold,
             "sell_threshold": request.sell_threshold,
+            "stop_loss_pct": request.stop_loss_pct,
+            "take_profit_pct": request.take_profit_pct,
             "min_trades": request.min_trades,
             "market_cap_filter": request.market_cap,
             "custom_stocks_used": request.stock_list is not None,

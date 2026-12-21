@@ -178,10 +178,10 @@ class TechnicalAnalysis:
     def get_kdj_series(self, df: pd.DataFrame) -> Optional[Tuple[pd.Series, pd.Series, pd.Series]]:
         """
         Get KDJ K, D, J values as pandas Series for signal detection.
-        
+
         Args:
             df: DataFrame with OHLCV data
-        
+
         Returns:
             Tuple of (K, D, J) Series, or None if error
         """
@@ -189,4 +189,95 @@ class TechnicalAnalysis:
         if "error" in result:
             return None
         return result["k"], result["d"], result["j"]
+
+    def calculate_rsi(
+        self,
+        df: pd.DataFrame,
+        period: int = 14
+    ) -> Dict[str, Any]:
+        """
+        Calculate RSI (Relative Strength Index) indicator.
+
+        RSI = 100 - (100 / (1 + RS))
+        RS = Average Gain / Average Loss
+
+        Args:
+            df: DataFrame with OHLCV data (must have 'Close' column)
+            period: RSI period (default: 14)
+
+        Returns:
+            Dictionary containing RSI values, or error if insufficient data
+        """
+        if df.empty or len(df) < period + 1:
+            return {"error": "Insufficient data for RSI calculation"}
+
+        # Calculate price changes
+        delta = df['Close'].diff()
+
+        # Separate gains and losses
+        gains = delta.where(delta > 0, 0.0)
+        losses = (-delta).where(delta < 0, 0.0)
+
+        # Calculate average gains and losses using EMA (Wilder's smoothing)
+        avg_gain = gains.ewm(alpha=1/period, min_periods=period).mean()
+        avg_loss = losses.ewm(alpha=1/period, min_periods=period).mean()
+
+        # Calculate RS and RSI
+        rs = avg_gain / avg_loss.replace(0, np.inf)
+        rsi = 100 - (100 / (1 + rs))
+
+        return {
+            "indicator": "RSI",
+            "period": period,
+            "rsi": rsi,
+            "latest": {
+                "rsi": round(float(rsi.iloc[-1]), 2) if pd.notna(rsi.iloc[-1]) else None
+            }
+        }
+
+    def get_rsi_series(self, df: pd.DataFrame, period: int = 14) -> Optional[pd.Series]:
+        """
+        Get RSI as a pandas Series for signal detection.
+
+        Args:
+            df: DataFrame with OHLCV data
+            period: RSI period (default: 14)
+
+        Returns:
+            Pandas Series of RSI values, or None if error
+        """
+        result = self.calculate_rsi(df, period)
+        if "error" in result:
+            return None
+        return result["rsi"]
+
+    def calculate_sma(self, df: pd.DataFrame, period: int = 200) -> Optional[pd.Series]:
+        """
+        Calculate Simple Moving Average.
+
+        Args:
+            df: DataFrame with OHLCV data
+            period: SMA period (default: 200)
+
+        Returns:
+            Pandas Series of SMA values, or None if insufficient data
+        """
+        if df.empty or len(df) < period:
+            return None
+        return df['Close'].rolling(window=period).mean()
+
+    def calculate_volume_sma(self, df: pd.DataFrame, period: int = 20) -> Optional[pd.Series]:
+        """
+        Calculate Volume Simple Moving Average.
+
+        Args:
+            df: DataFrame with OHLCV data
+            period: Volume SMA period (default: 20)
+
+        Returns:
+            Pandas Series of Volume SMA values, or None if insufficient data
+        """
+        if df.empty or len(df) < period or 'Volume' not in df.columns:
+            return None
+        return df['Volume'].rolling(window=period).mean()
 

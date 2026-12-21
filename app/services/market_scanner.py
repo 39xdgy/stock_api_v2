@@ -50,7 +50,11 @@ class MarketScanner:
         market_cap: Optional[List[str]] = None,
         top_n: int = 10,
         exclude_rules: Optional[List[Dict[str, Any]]] = None,
-        sort_rules: Optional[List[Dict[str, str]]] = None
+        sort_rules: Optional[List[Dict[str, str]]] = None,
+        stop_loss_pct: Optional[float] = None,
+        take_profit_pct: Optional[float] = None,
+        start_date: Optional[str] = None,
+        end_date: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         Scan the market for top performing stocks.
@@ -68,7 +72,11 @@ class MarketScanner:
             top_n: Maximum number of results to return
             exclude_rules: Rules to filter out stocks
             sort_rules: Rules for sorting results
-        
+            stop_loss_pct: Stop loss percentage (e.g., 5.0 for 5%)
+            take_profit_pct: Take profit percentage (e.g., 10.0 for 10%)
+            start_date: Start date for historical data (YYYY-MM-DD format, overrides period)
+            end_date: End date for historical data (YYYY-MM-DD format, overrides period)
+
         Returns:
             Dictionary with scan results and metadata
         """
@@ -92,7 +100,8 @@ class MarketScanner:
         # Scan stocks
         results, successful, failed = self._scan_stocks(
             stocks_to_scan, buy_indicator, sell_indicator,
-            period, interval, buy_threshold, sell_threshold, min_trades
+            period, interval, buy_threshold, sell_threshold, min_trades,
+            stop_loss_pct, take_profit_pct, start_date, end_date
         )
         
         # Apply exclude rules
@@ -118,7 +127,9 @@ class MarketScanner:
                 "scan_criteria": {
                     "buy_indicator": buy_indicator,
                     "sell_indicator": sell_indicator,
-                    "period": period,
+                    "period": period if not start_date else None,
+                    "start_date": start_date,
+                    "end_date": end_date,
                     "interval": interval,
                     "min_trades": min_trades
                 }
@@ -166,7 +177,11 @@ class MarketScanner:
         interval: str,
         buy_threshold: Optional[float],
         sell_threshold: Optional[float],
-        min_trades: int
+        min_trades: int,
+        stop_loss_pct: Optional[float] = None,
+        take_profit_pct: Optional[float] = None,
+        start_date: Optional[str] = None,
+        end_date: Optional[str] = None
     ) -> Tuple[List[Dict[str, Any]], int, int]:
         """Scan all stocks and return results."""
         results = []
@@ -179,19 +194,21 @@ class MarketScanner:
                 batch = stocks[i:i + self.batch_size]
                 batch_results, batch_success, batch_failed = self._scan_batch(
                     batch, buy_indicator, sell_indicator,
-                    period, interval, buy_threshold, sell_threshold, min_trades
+                    period, interval, buy_threshold, sell_threshold, min_trades,
+                    stop_loss_pct, take_profit_pct, start_date, end_date
                 )
                 results.extend(batch_results)
                 successful += batch_success
                 failed += batch_failed
-                
+
                 # Delay between batches
                 if i + self.batch_size < len(stocks):
                     time.sleep(5)
         else:
             results, successful, failed = self._scan_batch(
                 stocks, buy_indicator, sell_indicator,
-                period, interval, buy_threshold, sell_threshold, min_trades
+                period, interval, buy_threshold, sell_threshold, min_trades,
+                stop_loss_pct, take_profit_pct, start_date, end_date
             )
         
         return results, successful, failed
@@ -205,19 +222,24 @@ class MarketScanner:
         interval: str,
         buy_threshold: Optional[float],
         sell_threshold: Optional[float],
-        min_trades: int
+        min_trades: int,
+        stop_loss_pct: Optional[float] = None,
+        take_profit_pct: Optional[float] = None,
+        start_date: Optional[str] = None,
+        end_date: Optional[str] = None
     ) -> Tuple[List[Dict[str, Any]], int, int]:
         """Scan a batch of stocks concurrently."""
         results = []
         successful = 0
         failed = 0
-        
+
         with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
             futures = {
                 executor.submit(
                     self._scan_single_stock,
                     symbol, buy_indicator, sell_indicator,
-                    period, interval, buy_threshold, sell_threshold
+                    period, interval, buy_threshold, sell_threshold,
+                    stop_loss_pct, take_profit_pct, start_date, end_date
                 ): symbol for symbol in stocks
             }
             
@@ -247,16 +269,24 @@ class MarketScanner:
         period: str,
         interval: str,
         buy_threshold: Optional[float],
-        sell_threshold: Optional[float]
+        sell_threshold: Optional[float],
+        stop_loss_pct: Optional[float] = None,
+        take_profit_pct: Optional[float] = None,
+        start_date: Optional[str] = None,
+        end_date: Optional[str] = None
     ) -> Optional[Dict[str, Any]]:
         """Scan a single stock with retry logic."""
         for attempt in range(self.max_retries):
             try:
                 time.sleep(self.rate_limit_delay)
-                
+
                 # Fetch historical data
                 ticker = yf.Ticker(symbol)
-                df = ticker.history(period=period, interval=interval, auto_adjust=True)
+                # Use date range if provided, otherwise fall back to period
+                if start_date and end_date:
+                    df = ticker.history(start=start_date, end=end_date, interval=interval, auto_adjust=True)
+                else:
+                    df = ticker.history(period=period, interval=interval, auto_adjust=True)
                 
                 if df.empty or len(df) < 50:
                     return {"error": f"Insufficient data for {symbol}"}
@@ -264,7 +294,7 @@ class MarketScanner:
                 # Simulate trading
                 result = self.trading_simulator.simulate(
                     df, buy_indicator, sell_indicator,
-                    buy_threshold, sell_threshold
+                    buy_threshold, sell_threshold, stop_loss_pct, take_profit_pct
                 )
                 
                 if "error" in result:

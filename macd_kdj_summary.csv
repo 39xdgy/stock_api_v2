@@ -1,0 +1,6 @@
+Strategy,Sel Return,Trade Return,Sel Success,Trade Success,Positive Periods,Avg Trades
+MACD Buy + MACD Sell,18.93%,1.66%,56.6%,46.2%,9/15 (60%),56
+KDJ Buy + KDJ Sell (20/80),12.03%,0.78%,45.5%,28.3%,7/15 (47%),23
+MACD Buy + KDJ Sell,27.00%,3.21%,51.4%,41.2%,10/15 (67%),48
+KDJ Buy + MACD Sell,9.73%,0.57%,47.5%,28.2%,9/15 (60%),20
+KDJ Buy + KDJ Sell (30/70 - tighter),25.53%,4.15%,50.1%,42.8%,11/15 (73%),49
