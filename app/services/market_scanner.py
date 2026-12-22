@@ -13,6 +13,7 @@ import yfinance as yf
 
 from app.services.stock_fetcher import StockFetcher
 from app.services.trading_simulator import TradingSimulator
+from app.services.signal_detector import is_valid_indicator, VALID_INDICATORS
 from app.core.config import settings
 
 
@@ -81,11 +82,10 @@ class MarketScanner:
             Dictionary with scan results and metadata
         """
         # Validate indicators
-        valid_indicators = ['macd', 'kdj']
-        if buy_indicator.lower() not in valid_indicators:
-            return {"error": f"Invalid buy indicator. Must be one of: {valid_indicators}"}
-        if sell_indicator.lower() not in valid_indicators:
-            return {"error": f"Invalid sell indicator. Must be one of: {valid_indicators}"}
+        if not is_valid_indicator(buy_indicator):
+            return {"error": f"Invalid buy indicator. Must be one of {VALID_INDICATORS}, or a '+' combination such as 'macd+kdj'"}
+        if not is_valid_indicator(sell_indicator):
+            return {"error": f"Invalid sell indicator. Must be one of {VALID_INDICATORS}, or a '+' combination such as 'macd+kdj'"}
         
         # Get stocks to scan
         stocks_to_scan = self._get_stocks_to_scan(stock_list, market_cap)

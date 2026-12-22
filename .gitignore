@@ -77,3 +77,6 @@ test_*.py
 !tests/test_*.py
 
 
+
+# Price cache written by backtest_round2.py
+.backtest_cache/

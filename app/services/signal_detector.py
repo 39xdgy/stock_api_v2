@@ -31,6 +31,15 @@ class IndicatorType(Enum):
     RSI = "rsi"
 
 
+VALID_INDICATORS = [i.value for i in IndicatorType]
+
+
+def is_valid_indicator(indicator: str) -> bool:
+    """True for a single indicator ('rsi') or a confirmation combo ('macd+kdj')."""
+    parts = [p.strip() for p in indicator.lower().split('+')]
+    return all(p in VALID_INDICATORS for p in parts)
+
+
 class SignalDetector:
     """
     Detects trading signals based on technical indicators.
@@ -278,16 +287,19 @@ class SignalDetector:
         macd_histogram = macd_result["histogram"]
         kdj_k = kdj_result["k"]
         kdj_d = kdj_result["d"]
-        
+        rsi_series = self.technical_analysis.get_rsi_series(df)
+        if rsi_series is None:
+            rsi_series = pd.Series([np.nan] * len(df), index=df.index)
+
         # Get last index
         last_idx = len(df) - 1
-        
+
         # Check signals
         is_buy = self._check_buy_signal(
-            last_idx, buy_indicator, macd_histogram, kdj_k, kdj_d, buy_threshold
+            last_idx, buy_indicator, macd_histogram, kdj_k, kdj_d, rsi_series, buy_threshold
         )
         is_sell = self._check_sell_signal(
-            last_idx, sell_indicator, macd_histogram, kdj_k, kdj_d, sell_threshold
+            last_idx, sell_indicator, macd_histogram, kdj_k, kdj_d, rsi_series, sell_threshold
         )
         
         # Build indicator values for response
@@ -295,7 +307,8 @@ class SignalDetector:
             "macd_histogram_today": round(float(macd_histogram.iloc[-1]), 4) if pd.notna(macd_histogram.iloc[-1]) else None,
             "macd_histogram_yesterday": round(float(macd_histogram.iloc[-2]), 4) if pd.notna(macd_histogram.iloc[-2]) else None,
             "kdj_k": round(float(kdj_k.iloc[-1]), 2) if pd.notna(kdj_k.iloc[-1]) else None,
-            "kdj_d": round(float(kdj_d.iloc[-1]), 2) if pd.notna(kdj_d.iloc[-1]) else None
+            "kdj_d": round(float(kdj_d.iloc[-1]), 2) if pd.notna(kdj_d.iloc[-1]) else None,
+            "rsi": round(float(rsi_series.iloc[-1]), 2) if pd.notna(rsi_series.iloc[-1]) else None
         }
         
         if len(macd_histogram) >= 3:
