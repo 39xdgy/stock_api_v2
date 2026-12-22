@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Quarterly paper-portfolio update for stock_api_V2/paper_portfolio.py.
+  At 18:00 on the 2nd of January, April, July and October it closes the
+  quarter that just ended, then opens the new one.
+
+  EDIT ME: replace YOUR_USER with your macOS user name, and /usr/bin/python3
+  with the Python that has requirements.txt installed. launchd does not
+  expand ~ and runs with a minimal PATH, so every path must be absolute.
+
+  WorkingDirectory must be a clone outside ~/Desktop, ~/Documents and
+  ~/Downloads: macOS blocks launchd jobs from reading those folders and the
+  job fails with "Operation not permitted". The record (paper_portfolio*.csv)
+  accumulates in that clone.
+    git clone <this repo> ~/Services/stock_api_V2
+
+  Install:
+    cp deploy/com.stocks.paper-portfolio.plist ~/Library/LaunchAgents/
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.stocks.paper-portfolio.plist
+  Run once now to test:
+    launchctl kickstart gui/$(id -u)/com.stocks.paper-portfolio
+  If the Mac is asleep at 18:00, launchd runs the job when it wakes.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.stocks.paper-portfolio</string>
+  <key>WorkingDirectory</key>
+  <string>/Users/YOUR_USER/Services/stock_api_V2</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>-c</string>
+    <string>/usr/bin/python3 paper_portfolio.py close; /usr/bin/python3 paper_portfolio.py open</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Month</key><integer>1</integer><key>Day</key><integer>2</integer><key>Hour</key><integer>18</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Month</key><integer>4</integer><key>Day</key><integer>2</integer><key>Hour</key><integer>18</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Month</key><integer>7</integer><key>Day</key><integer>2</integer><key>Hour</key><integer>18</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Month</key><integer>10</integer><key>Day</key><integer>2</integer><key>Hour</key><integer>18</integer><key>Minute</key><integer>0</integer></dict>
+  </array>
+  <key>StandardOutPath</key>
+  <string>/Users/YOUR_USER/Library/Logs/paper-portfolio.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/YOUR_USER/Library/Logs/paper-portfolio.log</string>
+</dict>
+</plist>

@@ -174,8 +174,11 @@ and turn on the experimental indicators for themselves:
 - `backtest_round2.py`: 21 strategies over 2022Q2–2026Q3, select on one quarter and trade the next, with SPY and same-stock buy-and-hold benchmarks. Results: `backtest_round2_periods.csv`, `backtest_round2_summary.csv`.
 - `backtest_sp500_pit.py`: the same strategies on the S&P 500 as it stood each quarter, to remove survivorship bias. Results: `backtest_sp500_pit_*.csv`.
 - `selection_vs_universe.py`: whether holding a strategy's picks beats holding the rest of its universe.
+- `backtest_sp500_long.py`: the point-in-time backtest extended to 2015Q2–2026Q3 (46 quarters).
+- `select_hold_attribution.py`: how much of "select, then hold" is just volatility and beta.
+- `paper_portfolio.py`: a forward, paper-only record of the picks each quarter; see `PAPER_PORTFOLIO.md`.
 
-Finding (2026-12): on the point-in-time S&P 500 every strategy trailed SPY in 2022–2025, and none beat it reliably in 2026. Don't trade them with real money.
+Finding (2026-12): on the point-in-time S&P 500 every strategy trailed SPY in every era from 2015 to 2026. Don't trade them with real money.
 The older `backtest_*.py` scripts call a running server on port 8000; `backtest_all_combinations.py` needs it started with `ENABLE_EXPERIMENTAL_INDICATORS=true`.
 
 ## License
