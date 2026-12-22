@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import yfinance as yf
 
 from app.services.trading_simulator import TradingSimulator, warmup_start
-from app.services.signal_detector import is_valid_indicator, VALID_INDICATORS
+from app.services.signal_detector import indicator_error
 from app.core.config import settings
 
 
@@ -71,10 +71,10 @@ class StockSimulationService:
             Dictionary with simulation results, aggregate statistics, and errors
         """
         # Validate indicators
-        if not is_valid_indicator(buy_indicator):
-            return {"error": f"Invalid buy indicator. Must be one of {VALID_INDICATORS}, or a '+' combination such as 'macd+kdj'"}
-        if not is_valid_indicator(sell_indicator):
-            return {"error": f"Invalid sell indicator. Must be one of {VALID_INDICATORS}, or a '+' combination such as 'macd+kdj'"}
+        for side, name in (("buy", buy_indicator), ("sell", sell_indicator)):
+            err = indicator_error(name)
+            if err:
+                return {"error": f"Invalid {side} indicator: {err}"}
 
         if not stock_list:
             return {"error": "No stocks provided for simulation"}

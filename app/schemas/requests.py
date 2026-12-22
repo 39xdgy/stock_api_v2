@@ -8,6 +8,8 @@ from datetime import date
 from typing import List, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator, ValidationInfo
 
+from app.services.signal_detector import indicator_error
+
 
 class ExcludeRule(BaseModel):
     """
@@ -132,68 +134,14 @@ class MarketScanRequest(BaseModel):
         default=None,
         description="Rules for sorting results (first = primary, rest = tie-breakers)"
     )
-    # New filters to reduce overfitting
-    rsi_filter: Optional[bool] = Field(
-        default=None,
-        description="Enable RSI confirmation filter. Buy signals require RSI < 70, sell signals require RSI > 30"
-    )
-    rsi_buy_max: Optional[float] = Field(
-        default=70,
-        ge=0,
-        le=100,
-        description="Maximum RSI value for buy signals (default: 70). Lower values = more conservative"
-    )
-    rsi_sell_min: Optional[float] = Field(
-        default=30,
-        ge=0,
-        le=100,
-        description="Minimum RSI value for sell signals (default: 30). Higher values = more conservative"
-    )
-    volume_filter: Optional[bool] = Field(
-        default=None,
-        description="Enable volume confirmation filter. Signals require volume > 1.5x 20-day average"
-    )
-    volume_multiplier: Optional[float] = Field(
-        default=1.5,
-        ge=1.0,
-        le=5.0,
-        description="Volume must be this multiple of 20-day average (default: 1.5x)"
-    )
-    trend_filter: Optional[bool] = Field(
-        default=None,
-        description="Enable trend filter. Buy signals require price > 200-day SMA, sell signals require price < 200-day SMA"
-    )
-    trend_sma_period: Optional[int] = Field(
-        default=200,
-        ge=20,
-        le=500,
-        description="SMA period for trend filter (default: 200)"
-    )
-    max_success_rate: Optional[float] = Field(
-        default=None,
-        ge=0,
-        le=100,
-        description="Maximum success rate filter. Excludes 'too perfect' results that may be overfitting (e.g., 95 excludes 100% success stocks)"
-    )
 
     @field_validator('buy_indicator', 'sell_indicator')
     @classmethod
     def validate_indicator(cls, v):
-        # Support single indicators and combinations (e.g., "macd+kdj")
-        valid_single = ['macd', 'kdj', 'rsi']
-        indicator_lower = v.lower()
-
-        # Check for combination mode
-        if '+' in indicator_lower:
-            parts = [p.strip() for p in indicator_lower.split('+')]
-            for part in parts:
-                if part not in valid_single:
-                    raise ValueError(f"Invalid indicator '{part}'. Must be one of: {valid_single}")
-            return indicator_lower
-
-        if indicator_lower not in valid_single:
-            raise ValueError(f"Indicator must be one of: {valid_single} (or combine with '+', e.g., 'macd+kdj')")
-        return indicator_lower
+        err = indicator_error(v)
+        if err:
+            raise ValueError(err)
+        return v.lower()
 
     @field_validator('period')
     @classmethod
@@ -293,17 +241,10 @@ class SimulationRequest(BaseModel):
     @field_validator('buy_indicator', 'sell_indicator')
     @classmethod
     def validate_indicator(cls, v):
-        valid_single = ['macd', 'kdj', 'rsi']
-        indicator_lower = v.lower()
-        if '+' in indicator_lower:
-            parts = [p.strip() for p in indicator_lower.split('+')]
-            for part in parts:
-                if part not in valid_single:
-                    raise ValueError(f"Invalid indicator '{part}'. Must be one of: {valid_single}")
-            return indicator_lower
-        if indicator_lower not in valid_single:
-            raise ValueError(f"Indicator must be one of: {valid_single} (or combine with '+', e.g., 'macd+kdj')")
-        return indicator_lower
+        err = indicator_error(v)
+        if err:
+            raise ValueError(err)
+        return v.lower()
 
     @field_validator('period')
     @classmethod
@@ -369,17 +310,10 @@ class TradingSignalsRequest(BaseModel):
     @field_validator('buy_indicator', 'sell_indicator')
     @classmethod
     def validate_indicator(cls, v):
-        valid_single = ['macd', 'kdj', 'rsi']
-        indicator_lower = v.lower()
-        if '+' in indicator_lower:
-            parts = [p.strip() for p in indicator_lower.split('+')]
-            for part in parts:
-                if part not in valid_single:
-                    raise ValueError(f"Invalid indicator '{part}'. Must be one of: {valid_single}")
-            return indicator_lower
-        if indicator_lower not in valid_single:
-            raise ValueError(f"Indicator must be one of: {valid_single} (or combine with '+', e.g., 'macd+kdj')")
-        return indicator_lower
+        err = indicator_error(v)
+        if err:
+            raise ValueError(err)
+        return v.lower()
 
     @field_validator('stocks')
     @classmethod
@@ -512,17 +446,10 @@ class StrategyBacktestRequest(BaseModel):
     @field_validator('buy_indicator', 'sell_indicator')
     @classmethod
     def validate_indicator(cls, v):
-        valid_single = ['macd', 'kdj', 'rsi']
-        indicator_lower = v.lower()
-        if '+' in indicator_lower:
-            parts = [p.strip() for p in indicator_lower.split('+')]
-            for part in parts:
-                if part not in valid_single:
-                    raise ValueError(f"Invalid indicator '{part}'. Must be one of: {valid_single}")
-            return indicator_lower
-        if indicator_lower not in valid_single:
-            raise ValueError(f"Indicator must be one of: {valid_single} (or combine with '+', e.g., 'macd+kdj')")
-        return indicator_lower
+        err = indicator_error(v)
+        if err:
+            raise ValueError(err)
+        return v.lower()
 
     @field_validator('interval')
     @classmethod

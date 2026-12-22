@@ -7,7 +7,14 @@ import pandas as pd
 import pytest
 
 import app.services.market_scanner as ms
+from app.core.config import settings
 from app.services.signal_detector import is_valid_indicator
+
+
+@pytest.fixture(autouse=True)
+def experimental_on(monkeypatch):
+    """These tests cover RSI and combos, which sit behind a feature flag."""
+    monkeypatch.setattr(settings, "enable_experimental_indicators", True)
 
 
 @pytest.mark.parametrize("name", ["macd", "KDJ", "rsi", "macd+kdj", "macd + rsi", "macd+kdj+rsi"])

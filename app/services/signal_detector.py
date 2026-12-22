@@ -15,6 +15,7 @@ from typing import List, Tuple, Optional
 from enum import Enum
 
 from app.services.technical_analysis import TechnicalAnalysis
+from app.core.config import settings
 
 
 class SignalType(Enum):
@@ -32,12 +33,29 @@ class IndicatorType(Enum):
 
 
 VALID_INDICATORS = [i.value for i in IndicatorType]
+EXPERIMENTAL_INDICATORS = ['rsi']
+
+
+def indicator_error(indicator: str) -> Optional[str]:
+    """Why an indicator name can't be used, or None if it can.
+
+    Accepts a single indicator ('kdj') or a confirmation combo ('macd+kdj').
+    RSI and combos also need settings.enable_experimental_indicators.
+    """
+    parts = [p.strip() for p in indicator.lower().split('+')]
+    unknown = [p for p in parts if p not in VALID_INDICATORS]
+    if unknown:
+        return (f"Unknown indicator '{unknown[0]}'. Must be one of {VALID_INDICATORS}, "
+                f"or a '+' combination such as 'macd+kdj'")
+    experimental = len(parts) > 1 or any(p in EXPERIMENTAL_INDICATORS for p in parts)
+    if experimental and not settings.enable_experimental_indicators:
+        return (f"'{indicator}' is turned off: RSI and '+' confirmation modes trailed SPY in "
+                f"backtests. Use 'macd' or 'kdj', or set ENABLE_EXPERIMENTAL_INDICATORS=true.")
+    return None
 
 
 def is_valid_indicator(indicator: str) -> bool:
-    """True for a single indicator ('rsi') or a confirmation combo ('macd+kdj')."""
-    parts = [p.strip() for p in indicator.lower().split('+')]
-    return all(p in VALID_INDICATORS for p in parts)
+    return indicator_error(indicator) is None
 
 
 class SignalDetector:

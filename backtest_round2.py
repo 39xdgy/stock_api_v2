@@ -21,7 +21,7 @@ backtest_macd_kdj.py):
 Usage:
     python3 backtest_round2.py              # use the cache if present
     python3 backtest_round2.py --refresh    # re-download prices
-    python3 backtest_round2.py --only kdj_30_70,macd
+    python3 backtest_round2.py --only kdj_30_70,macd   # writes *_partial.csv
 """
 
 import argparse
@@ -39,6 +39,9 @@ from dateutil.relativedelta import relativedelta
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ROOT)  # StockFetcher reads stocks_by_market_cap.json from the cwd
+# Research needs every indicator, including the ones the API turns off by
+# default. Set before any app import so worker processes inherit it.
+os.environ.setdefault("ENABLE_EXPERIMENTAL_INDICATORS", "true")
 sys.path.insert(0, ROOT)
 
 CACHE = os.path.join(ROOT, ".backtest_cache", "daily_prices.pkl")
@@ -330,10 +333,15 @@ def main():
     df = pd.DataFrame(rows)
     df["error"] = df["error"].fillna("")
     df["spy"] = df["period"].map(spy_returns(prices))
-    df.to_csv(PERIODS_CSV, index=False)
+    # A partial run must not overwrite the full grid's results.
+    periods_csv, summary_csv = PERIODS_CSV, SUMMARY_CSV
+    if args.only:
+        periods_csv = periods_csv.replace(".csv", "_partial.csv")
+        summary_csv = summary_csv.replace(".csv", "_partial.csv")
+    df.to_csv(periods_csv, index=False)
     summary = summarize(df)
-    summary.to_csv(SUMMARY_CSV, index=False)
-    print(f"Saved {PERIODS_CSV} and {SUMMARY_CSV}")
+    summary.to_csv(summary_csv, index=False)
+    print(f"Saved {periods_csv} and {summary_csv}")
     with pd.option_context("display.width", 200, "display.max_columns", 30):
         print(summary[["strategy", "failed_quarters", "cash_quarters", "2022_2025_avg", "2022_2025_beat_spy",
                        "2022_2025_avg_vs_spy", "2022_2025_t_vs_spy", "2022_2025_avg_vs_same_stock_hold",
