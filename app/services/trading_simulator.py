@@ -7,10 +7,22 @@ Executes trades at next day's open price after signal is generated.
 
 import pandas as pd
 from typing import Dict, Any, List, Tuple, Optional
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from app.services.signal_detector import SignalDetector
 from app.core.config import settings
+
+
+# Calendar days of extra history fetched before a requested start_date, so
+# MACD (26/9 EMAs), KDJ and RSI are warmed up by the first tradable bar.
+WARMUP_CALENDAR_DAYS = {"1d": 120, "5d": 400, "1wk": 600, "1mo": 0, "3mo": 0}
+INTRADAY_WARMUP_CALENDAR_DAYS = 20
+
+
+def warmup_start(start_date: str, interval: str) -> str:
+    """Date to start fetching from so indicators are warm at start_date."""
+    days = WARMUP_CALENDAR_DAYS.get(interval, INTRADAY_WARMUP_CALENDAR_DAYS)
+    return (pd.Timestamp(start_date) - timedelta(days=days)).strftime("%Y-%m-%d")
 
 
 class TradingSimulator:
@@ -37,10 +49,15 @@ class TradingSimulator:
         buy_threshold: Optional[float] = None,
         sell_threshold: Optional[float] = None,
         stop_loss_pct: Optional[float] = None,
-        take_profit_pct: Optional[float] = None
+        take_profit_pct: Optional[float] = None,
+        trade_start: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         Run a paper trading simulation on historical data.
+
+        When trade_start is given, df may hold extra warm-up bars before it:
+        indicators are computed on the whole frame, but only bars on or after
+        trade_start are traded.
         
         Args:
             df: DataFrame with OHLCV data
@@ -62,6 +79,17 @@ class TradingSimulator:
             df, buy_indicator, sell_indicator, buy_threshold, sell_threshold
         )
         
+        if trade_start is not None:
+            ts = pd.Timestamp(trade_start)
+            if df.index.tz is not None and ts.tz is None:
+                ts = ts.tz_localize(df.index.tz)
+            first = int(df.index.searchsorted(ts))
+            if first >= len(df):
+                return {"error": "No data on or after the requested start date"}
+            df = df.iloc[first:]
+            buy_signals = list(buy_signals[first:])
+            sell_signals = list(sell_signals[first:])
+
         # Execute trades
         trades, final_balance = self._execute_trades(
             df, buy_signals, sell_signals, stop_loss_pct, take_profit_pct

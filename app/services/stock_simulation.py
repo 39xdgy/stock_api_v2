@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import yfinance as yf
 
-from app.services.trading_simulator import TradingSimulator
+from app.services.trading_simulator import TradingSimulator, warmup_start
 from app.services.signal_detector import is_valid_indicator, VALID_INDICATORS
 from app.core.config import settings
 
@@ -193,7 +193,10 @@ class StockSimulationService:
                 # Fetch historical data
                 ticker = yf.Ticker(symbol)
                 if start_date and end_date:
-                    df = ticker.history(start=start_date, end=end_date, interval=interval, auto_adjust=True)
+                    # Fetch extra bars before start_date to warm up the indicators;
+                    # the simulator trades only from start_date on.
+                    df = ticker.history(start=warmup_start(start_date, interval), end=end_date,
+                                        interval=interval, auto_adjust=True)
                 else:
                     df = ticker.history(period=period, interval=interval, auto_adjust=True)
 
@@ -203,7 +206,8 @@ class StockSimulationService:
                 # Run simulation
                 result = self.trading_simulator.simulate(
                     df, buy_indicator, sell_indicator,
-                    buy_threshold, sell_threshold, stop_loss_pct, take_profit_pct
+                    buy_threshold, sell_threshold, stop_loss_pct, take_profit_pct,
+                    trade_start=start_date if (start_date and end_date) else None,
                 )
 
                 if "error" in result:
