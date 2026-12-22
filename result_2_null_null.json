@@ -1,0 +1,600 @@
+{
+    "request_summary": {
+      "selection_periods": 3,
+      "selection_combine_mode": "union",
+      "selection_top_n": 10,
+      "trading_period": {
+        "start_date": "2025-01-01",
+        "end_date": "2025-12-31"
+      },
+      "buy_indicator": "macd",
+      "sell_indicator": "macd",
+      "stop_loss_pct": null,
+      "take_profit_pct": null
+    },
+    "selection_phase": {
+      "periods": [
+        {
+          "label": "1y",
+          "start_date": "2024-01-01",
+          "end_date": "2024-12-31",
+          "top_stocks": [
+            "LPLA",
+            "APP",
+            "CRDO",
+            "SNY",
+            "TLN",
+            "MU",
+            "SFM",
+            "MPWR",
+            "AXON",
+            "SMCI"
+          ],
+          "scan_summary": {
+            "total_stocks_scanned": 274,
+            "successful_scans": 266,
+            "failed_scans": 8,
+            "stocks_after_filters": 10,
+            "scan_criteria": {
+              "buy_indicator": "macd",
+              "sell_indicator": "macd",
+              "period": null,
+              "start_date": "2024-01-01",
+              "end_date": "2024-12-31",
+              "interval": "1d",
+              "min_trades": 3
+            }
+          }
+        },
+        {
+          "label": "6Mo",
+          "start_date": "2024-07-01",
+          "end_date": "2024-12-31",
+          "top_stocks": [
+            "DUOL",
+            "CEG",
+            "BIDU",
+            "ZG",
+            "Z",
+            "FITB",
+            "HAS",
+            "MEDP",
+            "IBKR",
+            "TRI"
+          ],
+          "scan_summary": {
+            "total_stocks_scanned": 274,
+            "successful_scans": 266,
+            "failed_scans": 8,
+            "stocks_after_filters": 10,
+            "scan_criteria": {
+              "buy_indicator": "macd",
+              "sell_indicator": "macd",
+              "period": null,
+              "start_date": "2024-07-01",
+              "end_date": "2024-12-31",
+              "interval": "1d",
+              "min_trades": 3
+            }
+          }
+        },
+        {
+          "label": "3Mo",
+          "start_date": "2024-10-01",
+          "end_date": "2024-12-31",
+          "top_stocks": [
+            "COIN",
+            "MSTR",
+            "MRVL",
+            "TEAM",
+            "LULU",
+            "FUTU",
+            "TCOM",
+            "BKNG",
+            "FRHC",
+            "TPG"
+          ],
+          "scan_summary": {
+            "total_stocks_scanned": 274,
+            "successful_scans": 242,
+            "failed_scans": 32,
+            "stocks_after_filters": 10,
+            "scan_criteria": {
+              "buy_indicator": "macd",
+              "sell_indicator": "macd",
+              "period": null,
+              "start_date": "2024-10-01",
+              "end_date": "2024-12-31",
+              "interval": "1d",
+              "min_trades": 3
+            }
+          }
+        }
+      ],
+      "combine_mode": "union",
+      "selected_stocks": [
+        "COIN",
+        "MPWR",
+        "AXON",
+        "LPLA",
+        "CEG",
+        "SMCI",
+        "MRVL",
+        "LULU",
+        "HAS",
+        "FITB",
+        "FUTU",
+        "BKNG",
+        "SFM",
+        "FRHC",
+        "Z",
+        "CRDO",
+        "TLN",
+        "APP",
+        "SNY",
+        "TPG",
+        "IBKR",
+        "TRI",
+        "DUOL",
+        "ZG",
+        "BIDU",
+        "MSTR",
+        "MU",
+        "TEAM",
+        "MEDP",
+        "TCOM"
+      ],
+      "selection_count": 30,
+      "aggregate_selection_performance": {
+        "avg_return_percentage": 32.44,
+        "avg_success_rate": 94.73
+      },
+      "stock_selection_details": {
+        "LPLA": {
+          "1y": {
+            "return_percentage": 20.38,
+            "success_rate": 100,
+            "total_trades": 10
+          }
+        },
+        "APP": {
+          "1y": {
+            "return_percentage": 104.39,
+            "success_rate": 90,
+            "total_trades": 20
+          }
+        },
+        "CRDO": {
+          "1y": {
+            "return_percentage": 71.04,
+            "success_rate": 88.89,
+            "total_trades": 18
+          }
+        },
+        "SNY": {
+          "1y": {
+            "return_percentage": 9.27,
+            "success_rate": 83.33,
+            "total_trades": 12
+          }
+        },
+        "TLN": {
+          "1y": {
+            "return_percentage": 71.66,
+            "success_rate": 81.82,
+            "total_trades": 22
+          }
+        },
+        "MU": {
+          "1y": {
+            "return_percentage": 43.35,
+            "success_rate": 80,
+            "total_trades": 20
+          }
+        },
+        "SFM": {
+          "1y": {
+            "return_percentage": 37.98,
+            "success_rate": 80,
+            "total_trades": 20
+          }
+        },
+        "MPWR": {
+          "1y": {
+            "return_percentage": 35.28,
+            "success_rate": 80,
+            "total_trades": 20
+          }
+        },
+        "AXON": {
+          "1y": {
+            "return_percentage": 24.83,
+            "success_rate": 80,
+            "total_trades": 20
+          }
+        },
+        "SMCI": {
+          "1y": {
+            "return_percentage": 95.2,
+            "success_rate": 77.78,
+            "total_trades": 18
+          }
+        },
+        "DUOL": {
+          "6Mo": {
+            "return_percentage": 41.22,
+            "success_rate": 100,
+            "total_trades": 8
+          }
+        },
+        "CEG": {
+          "6Mo": {
+            "return_percentage": 37.2,
+            "success_rate": 100,
+            "total_trades": 6
+          }
+        },
+        "BIDU": {
+          "6Mo": {
+            "return_percentage": 35.87,
+            "success_rate": 100,
+            "total_trades": 6
+          }
+        },
+        "ZG": {
+          "6Mo": {
+            "return_percentage": 23.39,
+            "success_rate": 100,
+            "total_trades": 8
+          }
+        },
+        "Z": {
+          "6Mo": {
+            "return_percentage": 19.47,
+            "success_rate": 100,
+            "total_trades": 8
+          }
+        },
+        "FITB": {
+          "6Mo": {
+            "return_percentage": 15.85,
+            "success_rate": 100,
+            "total_trades": 10
+          }
+        },
+        "HAS": {
+          "6Mo": {
+            "return_percentage": 15.13,
+            "success_rate": 100,
+            "total_trades": 10
+          }
+        },
+        "MEDP": {
+          "6Mo": {
+            "return_percentage": 14.05,
+            "success_rate": 100,
+            "total_trades": 12
+          }
+        },
+        "IBKR": {
+          "6Mo": {
+            "return_percentage": 13.71,
+            "success_rate": 100,
+            "total_trades": 6
+          }
+        },
+        "TRI": {
+          "6Mo": {
+            "return_percentage": 6,
+            "success_rate": 100,
+            "total_trades": 8
+          }
+        },
+        "COIN": {
+          "3Mo": {
+            "return_percentage": 42.64,
+            "success_rate": 100,
+            "total_trades": 4
+          }
+        },
+        "MSTR": {
+          "3Mo": {
+            "return_percentage": 41.54,
+            "success_rate": 100,
+            "total_trades": 4
+          }
+        },
+        "MRVL": {
+          "3Mo": {
+            "return_percentage": 29.39,
+            "success_rate": 100,
+            "total_trades": 6
+          }
+        },
+        "TEAM": {
+          "3Mo": {
+            "return_percentage": 26.96,
+            "success_rate": 100,
+            "total_trades": 4
+          }
+        },
+        "LULU": {
+          "3Mo": {
+            "return_percentage": 19.78,
+            "success_rate": 100,
+            "total_trades": 4
+          }
+        },
+        "FUTU": {
+          "3Mo": {
+            "return_percentage": 17.3,
+            "success_rate": 100,
+            "total_trades": 4
+          }
+        },
+        "TCOM": {
+          "3Mo": {
+            "return_percentage": 16.08,
+            "success_rate": 100,
+            "total_trades": 4
+          }
+        },
+        "BKNG": {
+          "3Mo": {
+            "return_percentage": 15.07,
+            "success_rate": 100,
+            "total_trades": 4
+          }
+        },
+        "FRHC": {
+          "3Mo": {
+            "return_percentage": 14.85,
+            "success_rate": 100,
+            "total_trades": 6
+          }
+        },
+        "TPG": {
+          "3Mo": {
+            "return_percentage": 14.27,
+            "success_rate": 100,
+            "total_trades": 4
+          }
+        }
+      }
+    },
+    "trading_phase": {
+      "start_date": "2025-01-01",
+      "end_date": "2025-12-31",
+      "stocks_traded": 30,
+      "aggregate_performance": {
+        "avg_return_percentage": 6.33,
+        "avg_success_rate": 52.52,
+        "total_trades": 556,
+        "min_return": -55.32,
+        "max_return": 63.27
+      },
+      "individual_results": [
+        {
+          "stock": "MU",
+          "return_percentage": 63.27,
+          "success_rate": 69.23,
+          "total_trades": 26,
+          "final_balance": 16326.58
+        },
+        {
+          "stock": "COIN",
+          "return_percentage": 59.47,
+          "success_rate": 100,
+          "total_trades": 14,
+          "final_balance": 15946.52
+        },
+        {
+          "stock": "FUTU",
+          "return_percentage": 57.11,
+          "success_rate": 62.5,
+          "total_trades": 16,
+          "final_balance": 15710.59
+        },
+        {
+          "stock": "APP",
+          "return_percentage": 46.98,
+          "success_rate": 85.71,
+          "total_trades": 14,
+          "final_balance": 14697.82
+        },
+        {
+          "stock": "MSTR",
+          "return_percentage": 30.59,
+          "success_rate": 62.5,
+          "total_trades": 16,
+          "final_balance": 13058.52
+        },
+        {
+          "stock": "SMCI",
+          "return_percentage": 22.34,
+          "success_rate": 50,
+          "total_trades": 16,
+          "final_balance": 12233.83
+        },
+        {
+          "stock": "Z",
+          "return_percentage": 17.76,
+          "success_rate": 70,
+          "total_trades": 20,
+          "final_balance": 11775.78
+        },
+        {
+          "stock": "FRHC",
+          "return_percentage": 16.26,
+          "success_rate": 71.43,
+          "total_trades": 14,
+          "final_balance": 11626.05
+        },
+        {
+          "stock": "TLN",
+          "return_percentage": 14.97,
+          "success_rate": 63.64,
+          "total_trades": 22,
+          "final_balance": 11497.44
+        },
+        {
+          "stock": "LULU",
+          "return_percentage": 10.91,
+          "success_rate": 66.67,
+          "total_trades": 18,
+          "final_balance": 11090.59
+        },
+        {
+          "stock": "AXON",
+          "return_percentage": 10.89,
+          "success_rate": 62.5,
+          "total_trades": 16,
+          "final_balance": 11089.46
+        },
+        {
+          "stock": "TPG",
+          "return_percentage": 10.03,
+          "success_rate": 70,
+          "total_trades": 20,
+          "final_balance": 11002.59
+        },
+        {
+          "stock": "SNY",
+          "return_percentage": 9.47,
+          "success_rate": 54.55,
+          "total_trades": 22,
+          "final_balance": 10947.27
+        },
+        {
+          "stock": "LPLA",
+          "return_percentage": 3.92,
+          "success_rate": 54.55,
+          "total_trades": 22,
+          "final_balance": 10391.52
+        },
+        {
+          "stock": "DUOL",
+          "return_percentage": 3.71,
+          "success_rate": 42.86,
+          "total_trades": 14,
+          "final_balance": 10371.25
+        },
+        {
+          "stock": "MPWR",
+          "return_percentage": 3.66,
+          "success_rate": 63.64,
+          "total_trades": 22,
+          "final_balance": 10366.01
+        },
+        {
+          "stock": "TCOM",
+          "return_percentage": 3.33,
+          "success_rate": 50,
+          "total_trades": 16,
+          "final_balance": 10333.06
+        },
+        {
+          "stock": "SFM",
+          "return_percentage": -3.03,
+          "success_rate": 25,
+          "total_trades": 16,
+          "final_balance": 9697.34
+        },
+        {
+          "stock": "ZG",
+          "return_percentage": -3.04,
+          "success_rate": 50,
+          "total_trades": 24,
+          "final_balance": 9695.88
+        },
+        {
+          "stock": "FITB",
+          "return_percentage": -5.23,
+          "success_rate": 50,
+          "total_trades": 16,
+          "final_balance": 9476.51
+        },
+        {
+          "stock": "TRI",
+          "return_percentage": -5.59,
+          "success_rate": 44.44,
+          "total_trades": 18,
+          "final_balance": 9441.06
+        },
+        {
+          "stock": "BKNG",
+          "return_percentage": -6.88,
+          "success_rate": 45.45,
+          "total_trades": 22,
+          "final_balance": 9311.74
+        },
+        {
+          "stock": "TEAM",
+          "return_percentage": -7.63,
+          "success_rate": 30,
+          "total_trades": 20,
+          "final_balance": 9237.12
+        },
+        {
+          "stock": "BIDU",
+          "return_percentage": -8.81,
+          "success_rate": 27.27,
+          "total_trades": 22,
+          "final_balance": 9118.72
+        },
+        {
+          "stock": "IBKR",
+          "return_percentage": -9.56,
+          "success_rate": 25,
+          "total_trades": 16,
+          "final_balance": 9043.84
+        },
+        {
+          "stock": "HAS",
+          "return_percentage": -10.98,
+          "success_rate": 45.45,
+          "total_trades": 22,
+          "final_balance": 8901.97
+        },
+        {
+          "stock": "MEDP",
+          "return_percentage": -15.81,
+          "success_rate": 33.33,
+          "total_trades": 18,
+          "final_balance": 8419.45
+        },
+        {
+          "stock": "CEG",
+          "return_percentage": -20.95,
+          "success_rate": 22.22,
+          "total_trades": 18,
+          "final_balance": 7905.39
+        },
+        {
+          "stock": "CRDO",
+          "return_percentage": -42.08,
+          "success_rate": 44.44,
+          "total_trades": 18,
+          "final_balance": 5791.57
+        },
+        {
+          "stock": "MRVL",
+          "return_percentage": -55.32,
+          "success_rate": 33.33,
+          "total_trades": 18,
+          "final_balance": 4468.19
+        }
+      ]
+    },
+    "performance_comparison": {
+      "selection_avg_return": 32.44,
+      "trading_avg_return": 6.33,
+      "return_difference": -26.11,
+      "selection_avg_success_rate": 94.73,
+      "trading_avg_success_rate": 52.52,
+      "success_rate_difference": -42.21,
+      "stocks_that_improved": 5,
+      "stocks_that_declined": 25,
+      "correlation_summary": "Strategy underperformed in out-of-sample period"
+    }
+  }

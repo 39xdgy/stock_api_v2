@@ -102,6 +102,18 @@ pip install -r requirements.txt
 python3 -m uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
 ```
 
+### Feature flags
+
+Set in `.env` or the environment.
+
+| Variable | Default | What it turns on |
+|---|---|---|
+| `ENABLE_EXPERIMENTAL_INDICATORS` | `false` | The `rsi` indicator and `+` confirmation modes such as `macd+kdj`. Off because every RSI and confirmation strategy trailed SPY in the 2022–2026 backtests (see below). With it off, requests that use them get a 422 that says why. |
+
+```bash
+ENABLE_EXPERIMENTAL_INDICATORS=true python3 -m uvicorn app.main:app --port 8001
+```
+
 ### Docker
 
 ```bash
@@ -110,6 +122,10 @@ docker run -p 8001:8001 stock-api-v2
 ```
 
 ## Testing
+
+```bash
+python3 -m pytest tests/
+```
 
 Run the MACD comparison test to verify calculations match V1:
 
@@ -122,6 +138,9 @@ python3 test_macd_comparison.py
 ### Indicators
 - `macd` - Moving Average Convergence Divergence
 - `kdj` - Stochastic Oscillator (KDJ)
+- `rsi`, and `+` combinations such as `macd+kdj` (every indicator must agree) - only with `ENABLE_EXPERIMENTAL_INDICATORS=true`
+
+Date-range requests fetch about 120 extra days of history before `start_date` so the indicators are warmed up; trading starts at `start_date`.
 
 ### Periods
 - `1mo`, `3mo`, `6mo`, `1y`, `2y`
@@ -146,6 +165,18 @@ python3 test_macd_comparison.py
 - `total_return`
 - `avg_profit`, `avg_loss`
 - `max_profit`, `max_loss`
+
+## Backtest research
+
+These scripts run the strategy backtest service in-process on cached prices
+and turn on the experimental indicators for themselves:
+
+- `backtest_round2.py`: 21 strategies over 2022Q2–2026Q3, select on one quarter and trade the next, with SPY and same-stock buy-and-hold benchmarks. Results: `backtest_round2_periods.csv`, `backtest_round2_summary.csv`.
+- `backtest_sp500_pit.py`: the same strategies on the S&P 500 as it stood each quarter, to remove survivorship bias. Results: `backtest_sp500_pit_*.csv`.
+- `selection_vs_universe.py`: whether holding a strategy's picks beats holding the rest of its universe.
+
+Finding (2026-12): on the point-in-time S&P 500 every strategy trailed SPY in 2022–2025, and none beat it reliably in 2026. Don't trade them with real money.
+The older `backtest_*.py` scripts call a running server on port 8000; `backtest_all_combinations.py` needs it started with `ENABLE_EXPERIMENTAL_INDICATORS=true`.
 
 ## License
 

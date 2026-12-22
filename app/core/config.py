@@ -16,6 +16,13 @@ class Settings(BaseSettings):
     rate_limit_delay: float = 0.1  # 100ms between requests
     max_workers: int = 20
     batch_size: int = 50
+
+    # Feature flags (set in .env or the environment, e.g. ENABLE_EXPERIMENTAL_INDICATORS=true)
+    # RSI and "+" confirmation modes (e.g. "macd+kdj"). Off by default: in the
+    # 2022-2026 backtests (backtest_round2.py, backtest_sp500_pit.py) every
+    # RSI and confirmation strategy trailed SPY, and the confirmation modes
+    # sat in cash most quarters. MACD and KDJ are unaffected.
+    enable_experimental_indicators: bool = False
     
     class Config:
         env_file = ".env"

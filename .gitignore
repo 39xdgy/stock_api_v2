@@ -77,3 +77,9 @@ test_*.py
 !tests/test_*.py
 
 
+
+# Price cache written by backtest_round2.py
+.backtest_cache/
+
+# Partial runs of backtest_round2.py --only
+backtest_round2_*_partial.csv
